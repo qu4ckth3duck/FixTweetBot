@@ -1,0 +1,39 @@
+services:
+  bot:
+    image: fixtweetbot:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DATABASE_NAME=${DB_NAME}
+      - DATABASE_USER=${DB_USER}
+      - DATABASE_PASSWORD=${DB_PASSWORD}
+      - DISCORD_TOKEN=${DISCORD_TOKEN}
+      - DEV_GUILD=${DEV_GUILD}
+      - DATABASE_HOST=db
+      - DATABASE_PORT=3306
+
+  db:
+    image: mariadb:10.5
+    restart: unless-stopped
+    environment:
+      - MYSQL_DATABASE=${DB_NAME}
+      - MYSQL_USER=${DB_USER}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - TZ=UTC
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    ports:
+      - "${DB_HOST_PORT:-3306}:3306"
+
+volumes:
+  mysql_data:
+    driver: local
